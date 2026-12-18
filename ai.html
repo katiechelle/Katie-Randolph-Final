@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mad Lib Story Maker</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  >
+  <style>
+    body {
+      min-height: 100vh;
+      color: #512b49;
+      background:
+        radial-gradient(circle at 12% 12%, rgba(255, 255, 255, 0.8), transparent 24rem),
+        radial-gradient(circle at 88% 82%, rgba(255, 174, 143, 0.45), transparent 22rem),
+        linear-gradient(135deg, #ffe5ef 0%, #ffd9c8 52%, #f3d9f5 100%);
+    }
+
+    .game-card {
+      max-width: 760px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-radius: 1.5rem;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 1.5rem 4rem rgba(120, 55, 96, 0.18) !important;
+    }
+
+    h1 {
+      color: #a63e75;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    fieldset legend {
+      color: #723b69;
+      font-weight: 700;
+    }
+
+    .btn-check + .btn {
+      border-color: #e8a7c3;
+      border-radius: 999px;
+      color: #8b4775;
+      font-weight: 600;
+    }
+
+    .btn-check + .btn:hover {
+      border-color: #cf6092;
+      background-color: #fff0f6;
+      color: #8b356b;
+    }
+
+    .btn-check:checked + .btn {
+      border-color: transparent;
+      background: linear-gradient(120deg, #e45b88, #b451a0);
+      box-shadow: 0 0.35rem 0.9rem rgba(180, 81, 160, 0.25);
+      color: #fff;
+    }
+
+    .btn-check:focus-visible + .btn {
+      outline: 3px solid rgba(180, 81, 160, 0.35);
+      outline-offset: 2px;
+    }
+
+    .form-label {
+      color: #683d61;
+      font-weight: 600;
+    }
+
+    .form-control {
+      border-color: #edc3d3;
+      border-radius: 0.8rem;
+      padding: 0.7rem 0.9rem;
+    }
+
+    .form-control:focus {
+      border-color: #d66b9c;
+      box-shadow: 0 0 0 0.2rem rgba(214, 107, 156, 0.2);
+    }
+
+    #word-count {
+      color: #8b5a7d !important;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      border: 0;
+      border-radius: 999px;
+      background: linear-gradient(120deg, #e45b88, #ee8b63);
+      box-shadow: 0 0.5rem 1rem rgba(213, 91, 126, 0.24);
+      font-weight: 700;
+      padding: 0.8rem 1rem;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(120deg, #d94d7e, #e77a52);
+      box-shadow: 0 0.7rem 1.2rem rgba(213, 91, 126, 0.32);
+      transform: translateY(-2px);
+    }
+
+    #story-result {
+      border: 1px solid #f1b6c8;
+      border-radius: 1rem;
+      background: linear-gradient(120deg, #fff0f5, #fff2e8);
+      color: #603653;
+    }
+
+    #story-result h2 {
+      color: #a63e75;
+    }
+  </style>
+</head>
+<body>
+  <main class="container py-5">
+    <div class="card game-card mx-auto shadow-sm">
+      <div class="card-body p-4 p-md-5">
+        <h1 class="text-center mb-2">Mad Lib Story Maker</h1>
+        <p class="text-center text-body-secondary mb-4">
+          Choose a story length, fill in the blanks, and make a silly story!
+        </p>
+
+        <form id="mad-lib-form">
+          <fieldset class="mb-4">
+            <legend class="h5 text-center">Choose a story length</legend>
+            <div class="d-flex justify-content-center gap-2 flex-wrap">
+              <input class="btn-check" type="radio" name="length" id="short" value="short" checked>
+              <label class="btn btn-outline-primary" for="short">Short (6 words)</label>
+
+              <input class="btn-check" type="radio" name="length" id="medium" value="medium">
+              <label class="btn btn-outline-primary" for="medium">Medium (10 words)</label>
+
+              <input class="btn-check" type="radio" name="length" id="long" value="long">
+              <label class="btn btn-outline-primary" for="long">Long (15 words)</label>
+            </div>
+          </fieldset>
+          <p id="word-count" class="text-body-secondary text-center"></p>
+          <div id="word-fields" class="row g-3"></div>
+          <div class="d-grid mt-4">
+            <button class="btn btn-primary" type="submit">Make a story</button>
+          </div>
+        </form>
+
+        <section id="story-result" class="alert alert-info mt-4 mb-0" aria-live="polite" hidden>
+          <h2 class="h4">Your story</h2>
+          <p id="story-text" class="mb-0"></p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const form = document.querySelector("#mad-lib-form");
+    const wordFields = document.querySelector("#word-fields");
+    const wordCount = document.querySelector("#word-count");
+    const storyResult = document.querySelector("#story-result");
+    const storyText = document.querySelector("#story-text");
+
+    const allFields = [
+      { name: "adjective", label: "An adjective", placeholder: "sparkly" },
+      { name: "noun", label: "A noun", placeholder: "backpack" },
+      { name: "place", label: "A place", placeholder: "the moon" },
+      { name: "pluralNoun", label: "A plural noun", placeholder: "penguins" },
+      { name: "verb", label: "A verb ending in -ing", placeholder: "dancing" },
+      { name: "exclamation", label: "An exclamation", placeholder: "Whoa" },
+      { name: "color", label: "A color", placeholder: "purple" },
+      { name: "food", label: "A food", placeholder: "pizza" },
+      { name: "famousPerson", label: "A famous person", placeholder: "Taylor Swift" },
+      { name: "sound", label: "A sound", placeholder: "boing" },
+      { name: "number", label: "A number", placeholder: "12" },
+      { name: "animal", label: "An animal", placeholder: "raccoon" },
+      { name: "object", label: "An object", placeholder: "umbrella" },
+      { name: "emotion", label: "An emotion", placeholder: "excited" },
+      { name: "pastTenseVerb", label: "A verb ending in -ed", placeholder: "giggled" }
+    ];
+
+    const wordCounts = { short: 6, medium: 10, long: 15 };
+    const storyTemplates = {
+      short: [
+        (words) =>
+          `One ${words.adjective} day, I took my ${words.noun} to ${words.place}, hoping to enjoy a quiet afternoon. ` +
+          `I had barely settled onto a bench when I noticed ${words.pluralNoun} ${words.verb} in a circle beside the fountain. ` +
+          `They moved in perfect time, as if they had practiced for weeks. “${words.exclamation}!” I shouted. ` +
+          "Their leader bowed and offered me a spot in the parade. We marched through the park together, waving to surprised visitors, " +
+          "and by sunset I had made a whole new group of friends.",
+        (words) =>
+          `My ${words.noun} began ${words.verb} as soon as I arrived at ${words.place}. ` +
+          "I froze, then looked around to see if anyone else had noticed. A crowd of " +
+          `${words.pluralNoun} wearing ${words.adjective} hats gathered nearby and began clapping along. ` +
+          `“${words.exclamation}!” someone cried, and the whole crowd burst into laughter. ` +
+          "One of them handed me a tiny paper crown, and suddenly I was leading an improvised dance party. " +
+          "I stayed until the music stopped and went home wondering if it had all really happened.",
+        (words) =>
+          `At ${words.place}, I discovered a ${words.adjective} ${words.noun} guarded by ${words.pluralNoun} ` +
+          `who were ${words.verb}. I asked what they were protecting, but they only exchanged mysterious glances. ` +
+          `“${words.exclamation}!” I said, hoping that would help. The guards bowed and made me their captain. ` +
+          "They handed me a shiny badge and led me through a secret doorway, where we spent the rest of the day " +
+          "planning an expedition for the following morning."
+      ],
+      medium: [
+        (words) =>
+          `The ${words.adjective} ${words.noun} led me to ${words.place}, where ${words.pluralNoun} were ${words.verb}. ` +
+          "I had been following the strange little map hidden inside its cover, so I knew this was no ordinary trip. " +
+          `“${words.exclamation}!” I called, and everyone turned to look. Suddenly, ${words.famousPerson} rolled out a cart ` +
+          `of ${words.food} under ${words.color} streamers, while a ${words.sound} echoed through the room. ` +
+          "The crowd formed a line, and I was asked to help judge a taste test. The winning dish was surprisingly delicious, " +
+          "and the celebration lasted well into the evening.",
+        (words) =>
+          `I brought my ${words.noun} to ${words.place}, expecting a ${words.adjective} afternoon. ` +
+          "The moment I stepped inside, I heard music and smelled something wonderful coming from the kitchen. " +
+          `${words.pluralNoun} were ${words.verb} while ${words.famousPerson} cooked ${words.food}. ` +
+          `“${words.exclamation}!” I cried as ${words.color} confetti fell and a ${words.sound} rang out. ` +
+          "Everyone cheered, and someone pulled me into the middle of the room. I put my bag down and joined the fun, " +
+          "deciding that my plans for a quiet afternoon could wait until another day.",
+        (words) =>
+          `At ${words.place}, the ${words.adjective} ${words.noun} opened to reveal ${words.pluralNoun} ${words.verb}. ` +
+          "I stood there for a moment, trying to understand how something so ordinary could hide such a big surprise. " +
+          `${words.famousPerson} handed me ${words.food} beneath ${words.color} lights. “${words.exclamation}!” ` +
+          `we yelled, just as a ${words.sound} announced the party. Guests streamed in from every corner, ` +
+          "and soon the whole place was full of music, laughter, and people sharing stories. " +
+          "I went home with a full stomach and a much better story to tell."
+      ],
+      long: [
+        (words) =>
+          `The ${words.adjective} ${words.noun} carried me to ${words.place}, where ${words.pluralNoun} were ${words.verb}. ` +
+          "I had no idea how I got there, but everyone acted as if I had been expected all along. " +
+          `“${words.exclamation}!” I cried. Beneath ${words.color} banners, ${words.famousPerson} served ${words.food} ` +
+          `as a ${words.sound} echoed around the room. A friendly host showed me to a table near the stage, ` +
+          `where I could watch the celebration. Then ${words.number} ${words.animal} appeared with a ${words.object}. ` +
+          `I felt ${words.emotion} when they ${words.pastTenseVerb} across the dance floor, and the crowd cheered. ` +
+          "By the time the music ended, I had danced, laughed, and made friends with nearly everyone there. " +
+          "I left just before sunrise, already hoping I would find my way back.",
+        (words) =>
+          `I followed the ${words.adjective} ${words.noun} all the way to ${words.place}. Inside, ${words.pluralNoun} ` +
+          `were ${words.verb} to ${words.sound} music, while ${words.famousPerson} passed around ${words.food} beneath ` +
+          `${words.color} lights. At first, I stayed near the doorway and watched, unsure whether I belonged there. ` +
+          `“${words.exclamation}!” I shouted when ${words.number} ${words.animal} marched in carrying a ${words.object}. ` +
+          "The room erupted into applause, and someone waved me over to join the celebration. " +
+          `I felt ${words.emotion} as they ${words.pastTenseVerb} into the sunset. ` +
+          "We spent the rest of the evening trading jokes and making up songs about our unexpected adventure.",
+        (words) =>
+          `At ${words.place}, I was greeted by ${words.pluralNoun} ${words.verb} beside a ${words.adjective} ${words.noun}. ` +
+          "They gave me a seat in the front row and explained that a special show was about to begin. " +
+          `“${words.exclamation}!” I said as ${words.famousPerson} arrived with ${words.food} and a ${words.color} cape. ` +
+          `A ${words.sound} rang out, and ${words.number} ${words.animal} danced by holding a ${words.object}. ` +
+          "The audience clapped along, and the performers kept adding new surprises to the act. " +
+          `I felt ${words.emotion} when they ${words.pastTenseVerb} together in a grand finale. ` +
+          "Afterward, everyone gathered outside to talk about their favorite parts, and I stayed until the stars came out."
+      ]
+    };
+    const lastStoryIndexes = { short: -1, medium: -1, long: -1 };
+
+    function renderWordFields() {
+      const length = form.querySelector('input[name="length"]:checked').value;
+      const count = wordCounts[length];
+      wordCount.textContent = `Your ${length} story needs ${count} words.`;
+      wordFields.replaceChildren();
+
+      allFields.slice(0, count).forEach((field) => {
+        const column = document.createElement("div");
+        column.className = "col-md-6";
+
+        const label = document.createElement("label");
+        label.className = "form-label";
+        label.htmlFor = field.name;
+        label.textContent = field.label;
+
+        const input = document.createElement("input");
+        input.className = "form-control";
+        input.id = field.name;
+        input.name = field.name;
+        input.placeholder = field.placeholder;
+        input.required = true;
+
+        column.append(label, input);
+        wordFields.append(column);
+      });
+
+      storyResult.hidden = true;
+    }
+
+    form.querySelectorAll('input[name="length"]').forEach((input) => {
+      input.addEventListener("change", renderWordFields);
+    });
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const words = new FormData(form);
+      const length = words.get("length");
+      const storyWords = Object.fromEntries(
+        allFields.slice(0, wordCounts[length]).map((field) => [field.name, words.get(field.name).trim()])
+      );
+      const options = storyTemplates[length];
+      const availableIndexes = options
+        .map((_, index) => index)
+        .filter((index) => index !== lastStoryIndexes[length]);
+      const storyIndex = availableIndexes[Math.floor(Math.random() * availableIndexes.length)];
+
+      lastStoryIndexes[length] = storyIndex;
+      storyText.textContent = options[storyIndex](storyWords);
+      storyResult.hidden = false;
+    });
+
+    renderWordFields();
+  </script>
+</body>
+</html>
